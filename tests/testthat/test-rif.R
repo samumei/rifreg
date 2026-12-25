@@ -230,3 +230,20 @@ testthat::test_that("RIF with custom variance function correctly calculated", {
   testthat::expect_equal(names(rif_custom), names(rif))
   testthat::expect_equal(rif, rif_custom)
 })
+
+
+testthat::test_that("Observations tied at the quantile count as lying at or below it", {
+  # 15 percent of the observations earn the minimum wage
+  dep_var <- log(c(rep(5, 150), seq(5.1, 40, length.out = 850)))
+  at_or_below <- dep_var <= log(5)
+
+  density_at_quantile <- density(dep_var, from = log(5), to = log(5))$y[1]
+  rif <- get_rif(dep_var, statistic = "quantiles", probs = 0.1)
+  testthat::expect_equal(rif$rif_quantile_0.1, log(5) + (0.1 - at_or_below) / density_at_quantile)
+
+  # same share of observations at or below the quantile in the interquantile ratio
+  rif <- get_rif(dep_var, statistic = "interquantile_ratio", probs = c(0.1, 0.9))
+  rif <- rif[[1]]
+  testthat::expect_equal(length(unique(round(rif[at_or_below], 10))), 1)
+  testthat::expect_true(all(abs(rif[at_or_below][1] - rif[!at_or_below]) > 1e-8))
+})
