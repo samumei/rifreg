@@ -190,8 +190,18 @@ get_rif_quantile <- function(dep_var, weights, probs, ...) {
                                         from = weighted_quantile,
                                         to = weighted_quantile,
                                         ...)$y[1]
-  rif <- weighted_quantile + (probs - as.numeric(dep_var <= weighted_quantile)) / density_at_quantile
+  rif <- weighted_quantile + (probs - is_at_or_below(dep_var, weighted_quantile)) / density_at_quantile
   return(rif)
+}
+
+
+# Indicator of observations at or below a quantile. If the outcome has ties,
+# Hmisc::wtd.quantile() returns values rounded to 15 significant digits, which can
+# be slightly below the observations they stand for. Without the tolerance, all
+# observations tied at the quantile would then count as lying above it.
+is_at_or_below <- function(dep_var, weighted_quantile) {
+  tolerance <- 1e-14 * abs(weighted_quantile)
+  as.numeric(dep_var <= weighted_quantile + tolerance)
 }
 
 
@@ -473,8 +483,8 @@ get_rif_interquantile_ratio <- function(dep_var, weights, probs, ...) {
   density <- stats::density(x = dep_var, weights = weights / sum(weights, na.rm = TRUE), from = weighted_quantile[1], to = weighted_quantile[2], ...)
   density_at_quantile <- density$y[c(1, length(density$y))]
   rif <- iqratio +
-    (1 / weighted_quantile[1]) * ((probs[2] - as.numeric(dep_var <= weighted_quantile[2])) / density_at_quantile[2]) -
-    iqratio * ((probs[1] - as.numeric(dep_var <= weighted_quantile[1])) / density_at_quantile[1])
+    (1 / weighted_quantile[1]) * ((probs[2] - is_at_or_below(dep_var, weighted_quantile[2])) / density_at_quantile[2]) -
+    iqratio * ((probs[1] - is_at_or_below(dep_var, weighted_quantile[1])) / density_at_quantile[1])
   rif <- data.frame(rif, weights)
   names(rif) <- c(paste0("rif_iq_ratio_", max(probs), "_", min(probs)), "weights")
   return(rif)
