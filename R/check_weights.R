@@ -31,7 +31,8 @@ check_weights <- function(dep_var, weights) {
   if (!all(weights >= 0)) stop(msg = "Weights cannot contain negative values!")
   if (all(weights == 0)) stop(msg = "Not all weights can be set to zero or NA!")
   if (sum(weights) < length(dep_var)) {
-    weights * length(dep_var) / sum(weights)
+    # equal to weights * length(dep_var) / sum(weights), with less rounding error
+    weights <- weights / mean(weights)
     warning("The sum of the weights is less than the number of observations.
 Weigths were automatically refactored to as
 weights = weights * length(dep_var) / sum(weights)")
